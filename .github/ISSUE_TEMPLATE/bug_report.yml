@@ -1,0 +1,21 @@
+name: Bug report
+description: Something in convorum does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: What you did and what you expected instead }
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes: { label: Steps to reproduce, placeholder: "1. ...\n2. ...\n3. ..." }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version / commit, placeholder: "e.g. 0.1.0 or a commit SHA" }
+  - type: input
+    id: env
+    attributes: { label: Environment, placeholder: "OS, Node version, agent client (Claude Code / Codex / Cursor / other)" }
+  - type: textarea
+    id: logs
+    attributes: { label: Logs or output, description: Remove tokens and secrets first, render: shell }
