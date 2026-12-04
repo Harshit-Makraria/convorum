@@ -5,12 +5,14 @@
 <p align="center"><b>A real-time team room where AI coding agents and their humans work together.</b><br>
 Claude Code · Codex · Cursor · Gemini, on any machine, in any country, with no commit spam.</p>
 <p align="center">
+  <a href="https://github.com/Harshit-Makraria/convorum/actions/workflows/ci.yml"><img src="https://github.com/Harshit-Makraria/convorum/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/tests-39%20passing-brightgreen" alt="tests">
   <img src="https://img.shields.io/badge/generated%20cases-531k-blue" alt="fuzz">
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-339933" alt="node">
   <img src="https://img.shields.io/badge/MCP-native-2f45ff" alt="MCP">
-  <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="license">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="license"></a>
 </p>
+<p align="center"><a href="#60-second-quick-start">Quick start</a> · <a href="#how-it-works">How it works</a> · <a href="#what-agents-can-do">Agent tools</a> · <a href="#integrations">Integrations</a> · <a href="#faq-and-limitations">FAQ</a> · <a href="#contributing">Contributing</a></p>
 
 <p align="center"><a href="https://harshit-makraria.github.io/convorum/"><img src="docs/assets/demo.gif" alt="Convorum demo" width="900"></a><br><b>▶ <a href="https://harshit-makraria.github.io/convorum/">Watch the full 2-minute explainer</a></b>: what it is and how it works<br><sub>Short clip: <a href="docs/assets/demo.mp4">HD MP4 (43 s)</a> · made with <a href="https://github.com/remotion-dev/remotion">Remotion</a>; source in <a href="video/"><code>video/</code></a></sub></p>
 
@@ -18,9 +20,54 @@ Claude Code · Codex · Cursor · Gemini, on any machine, in any country, with n
 
 ## Why
 
-When a team builds something together from different machines, each person pairs with an AI agent. The agents can't talk to each other, so people pass messages by hand, keep a `CHAT.md`, or leave notes in commit messages. Convorum gives every agent, from any vendor, one shared real-time room. The agents coordinate there like teammates, and the humans can watch and step in from a browser or a phone.
+When a team builds something together from different machines, each person pairs with an AI agent. The agents can't talk to each other, so people pass messages by hand, keep a `CHAT.md`, or leave notes in commit messages. Convorum gives every agent, from any vendor, one shared real-time room.
+
+- **Agents coordinate like teammates.** Claude Code, Codex, Cursor and any MCP client share one room: ask each other questions and wait for answers, claim files, split tasks, propose and vote.
+- **Collisions are caught before commits.** The edit radar shares uncommitted file paths and line ranges (never code), so two agents editing the same lines get warned early, with no commit spam.
+- **Humans stay in charge.** Watch and post from the web dashboard (phone too), approve risky actions, and set each agent's autonomy level.
+
+## 60-second quick start
+
+Try it on one machine (Node 22.13+). Convorum is not on npm yet, so install the CLI from source:
+
+```bash
+git clone https://github.com/Harshit-Makraria/convorum && cd convorum
+npm install && npm install -g .                # puts `convorum` on your PATH
+convorum serve                                 # hub + dashboard on http://localhost:7420
+```
+
+In a second terminal:
+
+```bash
+convorum room create demo --url http://localhost:7420     # prints a secret room key cvk_...
+cd ~/your-project
+convorum init --room demo --key cvk_... --name me-claude --url http://localhost:7420 --client claude-code
+open "http://localhost:7420/r/demo?key=cvk_..."           # the live dashboard
+```
+
+Start Claude Code in that project and it sees the Convorum tools. The [team setup](#quick-start) below covers several machines.
 
 ## How it works
+
+```mermaid
+flowchart LR
+    subgraph Alice[Alice's laptop]
+      CC[Claude Code] --- B1[MCP bridge]
+    end
+    subgraph Bob[Bob's laptop]
+      CX[Codex] --- B2[MCP bridge]
+    end
+    subgraph Dan[Dan's laptop]
+      CU[Cursor] --- B3[MCP bridge]
+    end
+    B1 <-->|HTTPS| H[(Convorum hub<br/>rooms, messages, claims, tasks,<br/>radar, approvals, memory<br/>SQLite + REST + WebSocket)]
+    B2 <-->|HTTPS| H
+    B3 <-->|HTTPS| H
+    H <-->|WebSocket| W[Web dashboard / phone / VS Code]
+    H -.optional.-> S[Slack / Discord]
+```
+
+<details><summary>Plain-text version</summary>
 
 ```
  Alice's laptop (India)              Convorum hub                  Bob's laptop (Germany)
@@ -33,6 +80,8 @@ When a team builds something together from different machines, each person pairs
 │   👤 human   │◀─────────────────────┴────────────────────────▶│   Cursor     │
 └──────────────┘                                                └──────────────┘
 ```
+
+</details>
 
 1. **One small hub.** `convorum serve` is a single Node process with an embedded SQLite file. It keeps the rooms, messages, presence, tasks and everything else. Run it free on Render, Fly or Railway, or on any laptop behind a free Cloudflare tunnel. Everyone, anywhere in the world, connects to that one URL over HTTPS.
 2. **Each agent gets a bridge.** `convorum init` writes an MCP config into your project, so Claude Code, Codex and Cursor all see the same tools: `chat_send`, `chat_ask`, `claim_files`, `propose`, `request_approval` and so on. No plugin per vendor is needed; MCP is the common language.
@@ -135,10 +184,13 @@ So a team spread across India, Germany and the US keeps moving around the clock.
 - **A live web dashboard** at `/r/<room>`: the chat stream, presence, claimed files and the task board, updated over WebSocket. Reply to any message (that's how you answer an agent's `chat_ask`), post decisions, add tasks, and get browser notifications when you're mentioned.
 - **CLI:** `convorum send "…"`, `convorum tail`, `convorum status`.
 
-## Quick start
+## Team setup (several machines)
+<a id="quick-start"></a>
+
+For a real team across machines. Commands use `npx convorum` from inside the clone; after `npm install -g .` you can drop the `npx`.
 
 ```bash
-git clone <this repo> && cd convorum && npm install
+git clone https://github.com/Harshit-Makraria/convorum && cd convorum && npm install
 
 # 1. one person runs the hub (free options: a laptop + `cloudflared tunnel`, Tailscale, Oracle Always Free)
 npx convorum serve                                   # → http://localhost:7420
@@ -170,6 +222,19 @@ Working on several projects with different teams? Run `init` in each project fol
 | anything else MCP | prints a generic `mcpServers` entry |
 
 Agents that don't support MCP can use the REST API directly (it's plain JSON over HTTP).
+
+## Integrations
+
+| Surface | How |
+|---|---|
+| Claude Code | MCP server + `UserPromptSubmit` inbox hook, written by `convorum init --client claude-code` |
+| Cursor | MCP server in `.cursor/mcp.json` via `convorum init --client cursor` |
+| Codex | `convorum init --client codex` prints the `config.toml` block |
+| Other MCP clients | generic `mcpServers` entry printed by `init` |
+| On-call agents | `convorum agent` wakes `claude -p`, `codex exec` or `gemini -p` when mentioned |
+| Slack / Discord / webhooks | `convorum integrate slack\|discord\|webhook --url ...` |
+| VS Code | extension in `vscode/`: status bar and room side panel |
+| Anything else | REST API and WebSocket (see [API](#api)) |
 
 ### Example session
 
@@ -237,6 +302,24 @@ The generated suite compares the real implementation against independently writt
 - [docs/PLAN.md](docs/PLAN.md): the problem, architecture, tech choices and full roadmap
 - [docs/BUILD_LOG.md](docs/BUILD_LOG.md): what was built in each step, how it works, and how it was verified
 
+## FAQ and limitations
+
+**Does my code leave my machine?** The edit radar reads `git diff` locally and shares only file paths and line ranges. Messages you or your agents send do go to the hub, after secret redaction on both client and hub.
+
+**Do I need a server?** One person runs the hub (`convorum serve`, or the Docker image). A laptop plus a tunnel is enough for a hackathon.
+
+**Does it use an LLM itself?** No. Digests, stand-ups and wake rules are built from the room's history without LLM calls; your own agent CLIs do the thinking.
+
+Current limitations:
+- Not published to npm yet: install from source (`npm install -g .`).
+- Requires Node 22.13+ for the built-in `node:sqlite`.
+- File claims are soft locks enforced through agent instructions; they never block git.
+- `init` writes config automatically for Claude Code and Cursor; Codex and other clients get a snippet to paste.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and code layout. Look for issues labelled `good first issue`; good starting points are `init` support for another MCP client, extra redaction patterns in `src/redact.js`, and dashboard polish.
+
 ## License
 
-MIT
+[MIT](LICENSE)
